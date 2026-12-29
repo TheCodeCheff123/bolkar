@@ -39,7 +39,7 @@ http.createServer(async (req, res) => {
   if (req.url === "/v2/systemone") return send({ model: body.model, usage: {}, answers: { vague: { type: "noul", noul: body.state.answer.length < 30 ? 0.9 : 0.1 } } });
   if (req.url === "/v2/chat/completions") {
     // The follow-up is asked for as plain text, the summary as JSON.
-    if (!body.response_format) return send({ choices: [{ message: { content: "What makes that hard for you?" } }] });
+    if (!body.response_format) return send({ choices: [{ message: { content: "इसमें क्या मुश्किल होती है?" } }] });
     const input = JSON.parse(body.messages[1].content);
     const reply = { headline: "[mock] Getting to school is the main problem.", themes: [{ label: "Transport", summary: "[mock] The journey is hard.", numbers: input.answers.slice(0, -1).map((a) => a.number) }] };
     return send({ choices: [{ message: { content: JSON.stringify(reply) } }] });

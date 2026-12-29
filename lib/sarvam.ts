@@ -44,7 +44,7 @@ export async function listen(audio: Blob, lang: string, mode: "transcribe" | "tr
 }
 
 // English words left inside a translation. The name "Sarvam AI" is allowed to stay.
-const hasEnglish = (text: string) => /[A-Za-z]{2,}/.test(text.replace(/Sarvam( AI)?/g, ""));
+export const hasEnglish = (text: string) => /[A-Za-z]{2,}/.test(text.replace(/Sarvam( AI)?/g, ""));
 
 /** Mayura: English into the parent's language, in everyday words, without leaving English words in. */
 export async function translate(text: string, lang: string) {
@@ -62,6 +62,19 @@ export async function translate(text: string, lang: string) {
     if (!hasEnglish(best)) break; // formal is the fallback: stiffer, but with no English
   }
   return best;
+}
+
+/** Mayura, the other way: the person's language into English. */
+export async function toEnglish(text: string, lang: string) {
+  if (lang === "en-IN") return text;
+  const out = await call<{ translated_text: string }>("/translate", {
+    input: text,
+    source_language_code: lang,
+    target_language_code: "en-IN",
+    model: "mayura:v1",
+    mode: "formal",
+  });
+  return out.translated_text.trim();
 }
 
 /** Bulbul: read text aloud. Returns base64 MP3. */
