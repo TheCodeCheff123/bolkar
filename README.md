@@ -51,7 +51,7 @@ npm run deploy
 npx wrangler secret put SARVAM_API_KEY # paste the key when asked
 ```
 
-The app itself is the `bolkar` Worker. The small project in `pages/` only gives it the `usebolkar.pages.dev` address, so it does not need deploying again unless you change that folder (`cd pages && npx wrangler pages deploy --branch main`).
+The app itself is the `bolkar` Worker. The small project in `cloudflare-address/` only gives it the `usebolkar.pages.dev` address, so it does not need deploying again unless you change that folder (`cd cloudflare-address && npx wrangler pages deploy --branch main`).
 
 When the tables need to change, add a new file in `migrations/` and run `npm run db:live` again.
 
