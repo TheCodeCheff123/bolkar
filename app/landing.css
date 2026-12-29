@@ -1,0 +1,95 @@
+:root:has(.lp) { background: #02040f; }
+.lp {
+  --sky: #86c8ff; --blue: #2b62ff; --violet: #a995ff; --pale: #a9b6dc; --edge: rgba(134, 170, 255, 0.2);
+  color: #f3f6ff; background: #02040f; overflow: clip; min-height: 100dvh;
+}
+.lp h1, .lp h2 { font-weight: 450; letter-spacing: -0.025em; text-wrap: balance; }
+.lp :focus-visible { outline-color: var(--sky); }
+
+.lpNav { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(30rem, calc(100% - 2rem)); margin: 1rem auto 0; padding: 0.5rem 0.5rem 0.5rem 1.1rem; border: 1px solid var(--edge); border-radius: 16px; background: rgba(9, 17, 48, 0.78); backdrop-filter: blur(14px); }
+.lpNav nav { display: flex; gap: 0.4rem; }
+.lpBrand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.3rem; font-weight: 650; text-decoration: none; }
+.wave { fill: currentColor; height: 1.1rem; flex: none; }
+.lpBrand .wave { width: 1.9rem; color: var(--sky); }
+.lpBtn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.15rem 1.2rem 0; border-radius: 11px; font-weight: 600; text-decoration: none; white-space: nowrap; color: #fff; background: linear-gradient(#2257f2, #2f6dff 60%, #4d97ff); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 28px -6px rgba(43, 98, 255, 0.75); transition: filter 0.15s; }
+.lpBtn:hover { filter: brightness(1.13); }
+.lpBtn.quiet { background: none; box-shadow: none; color: #d5def8; }
+.lpBtn.quiet:hover { background: rgba(134, 170, 255, 0.13); filter: none; }
+.lpBtn.large { min-height: 3.6rem; padding-inline: 2rem; font-size: 1.25rem; border-radius: 14px; }
+
+.hero { position: relative; padding: clamp(2.5rem, 6vw, 4rem) 1.25rem 0; text-align: center; }
+.hero::before { content: ""; position: absolute; z-index: 0; inset: 0 0 -8rem; pointer-events: none;
+  background: radial-gradient(46% 52% at -4% 72%, rgba(72, 150, 255, 0.85), rgba(26, 66, 235, 0.55) 42%, transparent 75%), radial-gradient(46% 52% at 104% 72%, rgba(120, 130, 255, 0.8), rgba(48, 52, 225, 0.5) 42%, transparent 75%);
+  mask-image: linear-gradient(transparent 12%, #000 62%, transparent); }
+.hero > * { position: relative; }
+.hero h1 { font-size: clamp(2.7rem, 6.6vw, 5rem); line-height: 1.02; max-width: 15ch; margin: 0 auto; background: radial-gradient(75% 130% at 50% 45%, #fff 45%, #8ea6ea 100%); background-clip: text; -webkit-background-clip: text; color: transparent; padding-bottom: 0.08em; }
+.hero > p { max-width: 33rem; margin: 1rem auto 0; font-size: 1.2rem; line-height: 1.45; color: #c2cdee; text-wrap: balance; }
+
+.stage { width: 1080px; max-width: 100%; height: 460px; margin: 1.5rem auto 0; }
+.orbCanvas { position: absolute; left: 50%; top: -11px; width: 780px; height: 1000px; transform: translateX(-50%); pointer-events: none; }
+.wires { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
+.wires path { stroke: #4b8dff; stroke-width: 1.5; }
+.wires circle { fill: var(--sky); }
+.orbMic { position: absolute; left: 50%; top: 230px; display: grid; place-items: center; width: 6rem; height: 6rem; margin: -3rem 0 0 -3rem; border-radius: 50%; color: #fff; background: rgba(8, 20, 70, 0.9); border: 1px solid rgba(134, 170, 255, 0.35); transition: background 0.2s, transform 0.2s; }
+.orbMic:hover { background: var(--blue); transform: scale(1.06); }
+.orbMic svg { width: 2.4rem; }
+.orbMic span { position: absolute; top: calc(100% + 0.6rem); white-space: nowrap; font-weight: 600; }
+.node { position: absolute; width: 290px; height: 190px; padding: 1.15rem 1.2rem; text-align: left; border-radius: 22px; border: 1px solid var(--edge); background: linear-gradient(160deg, rgba(30, 44, 100, 0.72), rgba(8, 14, 42, 0.82)); box-shadow: inset 0 1px 0 rgba(170, 195, 255, 0.16); overflow: hidden; }
+.node.a { left: 0; top: 10px; } .node.b { left: 0; top: 260px; } .node.c { right: 0; top: 10px; } .node.d { right: 0; top: 260px; }
+.node h2 { font-size: 1.2rem; font-weight: 550; letter-spacing: 0; margin-bottom: 0.8rem; display: flex; justify-content: space-between; align-items: baseline; }
+.node small { font-size: 0.95rem; font-weight: 400; color: var(--pale); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.chips span, .bubble { padding: 0.35rem 0.8rem; border-radius: 12px; border: 1px solid var(--edge); background: rgba(38, 66, 170, 0.36); line-height: 1.4; }
+.bubble { display: flex; align-items: center; gap: 0.6rem; width: fit-content; font-size: 1.05rem; }
+.bubble .wave { color: var(--sky); width: 2.4rem; }
+.bubble.bright { margin: 0.5rem 0 0 auto; background: linear-gradient(#2257f2, #3b7dff); border-color: transparent; }
+.mini { display: grid; gap: 0.55rem; }
+.mini li { display: grid; grid-template-columns: 4.2rem 1fr; align-items: center; }
+.mini i { height: 1.2rem; border-radius: 5px; background: linear-gradient(90deg, #2257f2, var(--sky)); }
+
+.statement { position: relative; max-width: 24ch; margin: clamp(10rem, 21vw, 16.5rem) auto 0; padding: 0 1.25rem; font-size: clamp(1.9rem, 4.6vw, 3.5rem); line-height: 1.16; letter-spacing: -0.02em; font-weight: 420; text-align: center; text-wrap: balance; }
+.statement em { font-style: normal; color: var(--violet); }
+
+.bento { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1rem; max-width: 1080px; margin: clamp(5rem, 11vw, 8rem) auto 0; padding: 0 1.25rem; }
+.panel { padding: clamp(1.5rem, 3vw, 2.25rem); border-radius: 26px; border: 1px solid var(--edge); background: linear-gradient(165deg, #10183c, #060a1e 70%); }
+.panel h2 { font-size: clamp(1.45rem, 2.6vw, 1.9rem); line-height: 1.18; }
+.panel h2 + p { margin-top: 0.7rem; color: var(--pale); }
+.talk { grid-row: span 2; background: linear-gradient(165deg, #2a2a66, #0d1030 65%); }
+.talk ol { list-style: none; padding: 0; display: grid; gap: 0.7rem; margin: 1.6rem 0 1rem; }
+.talk li { justify-self: end; max-width: 88%; padding: 0.75rem 1.1rem; border-radius: 18px 18px 5px 18px; background: linear-gradient(#2257f2, #3672ff); }
+.talk li.ask { justify-self: start; border-radius: 18px 18px 18px 5px; background: rgba(150, 165, 255, 0.15); }
+.talk li p:first-child { font-size: 1.25rem; line-height: 1.45; font-weight: 550; }
+.talk li p:last-child { color: #dde5ff; }
+.fine { color: var(--pale); font-size: 1rem; }
+.eleven { font-size: clamp(5.5rem, 12vw, 8.5rem); line-height: 0.85; font-weight: 300; letter-spacing: -0.05em; }
+.langsPanel .names { display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; font-size: 1.2rem; }
+
+.built { display: grid; grid-template-columns: 1fr 1.35fr; gap: 2rem 4rem; max-width: 1080px; margin: clamp(5rem, 11vw, 8rem) auto 0; padding: 0 1.25rem; }
+.built h2 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.08; }
+.built dl > div { display: grid; grid-template-columns: 9rem 1fr; gap: 0.15rem 1rem; padding: 1rem 0; border-top: 1px solid var(--edge); }
+.built dt { font-size: 1.25rem; font-weight: 600; }
+.built dd { margin: 0; color: var(--pale); font-size: 1.15rem; }
+
+.end { margin-top: clamp(5rem, 11vw, 8rem); padding: 5rem 1.25rem 9rem; text-align: center; background: radial-gradient(75% 85% at 50% 118%, #6fb6ff, #2b62ff 32%, rgba(20, 45, 190, 0.5) 60%, transparent 100%); }
+.end h2 { font-size: clamp(2.6rem, 7vw, 5rem); line-height: 1.05; }
+.end p { margin: 0.6rem 0 1.8rem; font-size: 1.25rem; color: #cfdaf8; }
+.end .lpBtn { background: #fff; color: #0a1a5c; box-shadow: none; }
+
+@media (max-width: 1119px) {
+  .stage { height: auto; max-width: min(40rem, 100%); padding-top: min(98vw, 400px); display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+  .orbCanvas { width: min(174vw, 700px); height: min(240vw, 980px); top: -1.5rem; }
+  .orbMic { top: calc(min(174vw, 700px) * 0.31 - 1.5rem); }
+  .wires { display: none; }
+  .node, .node.a, .node.b, .node.c, .node.d { position: relative; inset: auto; width: auto; height: auto; min-height: 11rem; }
+  .statement { margin-top: 7rem; }
+}
+@media (max-width: 760px) {
+  .bento, .built { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .node, .node.a, .node.b, .node.c, .node.d { min-height: 0; }
+  .built dl > div { grid-template-columns: 1fr; }
+  .lpNav { padding-left: 0.9rem; }
+}
+@media (prefers-reduced-motion: reduce) { .lpBtn, .orbMic { transition: none; } }

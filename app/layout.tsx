@@ -1,0 +1,17 @@
+import type { Metadata, Viewport } from "next";
+import { fontVars } from "@/lib/fonts";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Bolkar: a survey you answer by talking",
+  description: "Hear each question in your language and answer out loud. No typing, no reading needed.",
+};
+export const viewport: Viewport = { themeColor: "#edf2ff" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={fontVars}>
+      <body>{children}</body>
+    </html>
+  );
+}
