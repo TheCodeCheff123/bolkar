@@ -43,17 +43,25 @@ export async function listen(audio: Blob, lang: string, mode: "transcribe" | "tr
   return out.transcript.trim();
 }
 
-/** Mayura: English into the parent's language, in everyday words. */
+// English words left inside a translation. The name "Sarvam AI" is allowed to stay.
+const hasEnglish = (text: string) => /[A-Za-z]{2,}/.test(text.replace(/Sarvam( AI)?/g, ""));
+
+/** Mayura: English into the parent's language, in everyday words, without leaving English words in. */
 export async function translate(text: string, lang: string) {
   if (lang === "en-IN") return text;
-  const out = await call<{ translated_text: string }>("/translate", {
-    input: text,
-    source_language_code: "en-IN",
-    target_language_code: lang,
-    model: "mayura:v1",
-    mode: "modern-colloquial",
-  });
-  return out.translated_text.trim();
+  let best = "";
+  for (const mode of ["classic-colloquial", "formal"]) {
+    const out = await call<{ translated_text: string }>("/translate", {
+      input: text,
+      source_language_code: "en-IN",
+      target_language_code: lang,
+      model: "mayura:v1",
+      mode,
+    });
+    best = out.translated_text.trim();
+    if (!hasEnglish(best)) break; // formal is the fallback: stiffer, but with no English
+  }
+  return best;
 }
 
 /** Bulbul: read text aloud. Returns base64 MP3. */
@@ -81,8 +89,8 @@ export async function needsFollowup(question: string, answer: string) {
           type: "noul",
           instructions: "Is this spoken survey answer too vague to act on, so that one follow-up question is needed?",
           criteria: {
-            true: "The answer is short, general, or does not say why or how",
-            false: "The answer gives a specific reason, example or request",
+            true: "The answer only names a topic, such as 'a problem with the bus', 'money' or 'she is often sick', without saying what happens or why",
+            false: "The answer explains what happens or why, or asks for one specific change",
           },
         },
       },
@@ -92,24 +100,33 @@ export async function needsFollowup(question: string, answer: string) {
   return out.answers.vague.noul;
 }
 
-/** Sarvam 105B: a reply that must match a JSON schema. */
-export async function think<T>(name: string, system: string, user: string, schema: object, maxTokens: number) {
+// The conversations version of Sarvam 105B answers straight away. The standard one can spend
+// its whole reply thinking, even with reasoning off, and then send back nothing.
+async function chat(system: string, user: string, maxTokens: number, extra: object = {}) {
   const out = await call<{ choices: { message: { content: string | null } }[] }>(
     "/v2/chat/completions",
     {
-      model: "sarvam-105b",
+      model: "sarvam-105b-conversations",
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
       ],
-      reasoning_effort: null, // short, simple jobs: skip thinking so the parent is not kept waiting
       temperature: 0.2,
       max_tokens: maxTokens,
-      response_format: { type: "json_schema", json_schema: { name, strict: true, schema } },
+      ...extra,
     },
     45_000,
   );
   const content = out.choices[0]?.message.content;
   if (!content) throw new SarvamError(502, "Sarvam 105B sent an empty reply");
-  return JSON.parse(content) as T;
+  return content;
+}
+
+/** Sarvam 105B: one short line of text. */
+export const write = (system: string, user: string) => chat(system, user, 60);
+
+/** Sarvam 105B: a reply that must match a JSON schema. */
+export async function think<T>(name: string, system: string, user: string, schema: object, maxTokens: number) {
+  const response_format = { type: "json_schema", json_schema: { name, strict: true, schema } };
+  return JSON.parse(await chat(system, user, maxTokens, { response_format })) as T;
 }

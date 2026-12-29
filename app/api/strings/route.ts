@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   if (lang.code === "en-IN") return Response.json(strings);
   if (tooMany(req, "strings", 60)) return Response.json({ error: "slow_down" }, { status: 429 });
   try {
-    const key = `strings:${lang.code}:${JSON.stringify(strings)}`;
+    const key = `strings2:${lang.code}:${JSON.stringify(strings)}`;
     const saved = await store.getCache<Strings>(key);
     if (saved) return Response.json(saved);
     const entries = await Promise.all(

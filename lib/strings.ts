@@ -15,7 +15,7 @@ export const strings = {
   wentWrong: "Something went wrong. Please try again.",
   noMic: "Please allow the microphone, then try again.",
   consent:
-    "Your voice is recorded and sent to Sarvam AI to be understood. Anyone with the results link can hear it. Please do not say names.",
+    "We will record your voice. Sarvam AI will turn your words into text. Anyone who has the link to the results can listen to your answers. Please do not say anyone's name.",
   agree: "I agree, start",
 };
 

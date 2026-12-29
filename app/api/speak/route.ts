@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   if (!lang || !question) return Response.json({ error: "bad_request" }, { status: 400 });
   if (tooMany(req, "speak", 90)) return Response.json({ error: "slow_down" }, { status: 429 });
   try {
-    const key = `speak:${lang.code}:${lang.voice}:${question.text}`;
+    const key = `speak2:${lang.code}:${lang.voice}:${question.text}`;
     const saved = await store.getCache<Spoken>(key);
     if (saved) return Response.json(saved);
     const text = await translate(question.text, lang.code);
