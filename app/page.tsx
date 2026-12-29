@@ -1,5 +1,8 @@
+import { Fragment } from "react";
 import Link from "next/link";
+import { Art } from "@/components/Art";
 import { Brand, Wave } from "@/components/Brand";
+import { ScrollMotion } from "@/components/ScrollMotion";
 import { VoiceOrb } from "@/components/VoiceOrb";
 import { languages } from "@/lib/languages";
 import "./landing.css";
@@ -12,19 +15,19 @@ const parts = [
   ["Sarvam 105B", "writes the follow-up and sorts answers into reasons"],
 ];
 
-const answering = [
+const answering: [string, string][] = [
   ["Open the link and pick a language", "It works in a phone’s browser. There is no app and no account."],
   ["Listen to the question", "It is read out loud, and can be played again as often as needed."],
   ["Tap once and talk", "Each answer can be up to 28 seconds. If it is vague, Bolkar asks one short follow-up."],
   ["Check it, then move on", "Bolkar shows what it heard. If that’s wrong, say it again."],
 ];
-const asking = [
+const asking: [string, string][] = [
   ["Write your questions once, in English", "Bolkar translates them and reads them out in every language."],
   ["Share one link", "Send it on WhatsApp, or hand someone your phone."],
   ["Read the answers in English", "Each one sits beside the person’s original words and their recording."],
   ["See the reasons, counted", "Once three people have answered, similar answers are grouped together."],
 ];
-const uses = [
+const uses: [string, string][] = [
   ["Schools", "What makes it hard to get your child here every day?"],
   ["Clinics", "What stopped you from coming back for your second visit?"],
   ["Village councils", "When the water stops, what does your family do?"],
@@ -38,6 +41,13 @@ const faq = [
   ["What if the translation is wrong?", "Results always keep the original words and the recording next to the English, so someone who speaks the language can check."],
   ["Can I ask my own questions?", "This version runs one survey, about why children miss school. The code is open, and the questions are in one short file you can change."],
 ];
+
+// One span per word, so a heading can arrive word by word. Spaces stay outside the spans for copying and screen readers.
+const Words = ({ children }: { children: string }) => <>{children.split(" ").map((w, i) => <Fragment key={i}>{i > 0 && " "}<span className="w">{w}</span></Fragment>)}</>;
+
+const statement = "A form leaves out everyone who finds *reading or typing* hard. Often, they are the people you most need to *hear from*.".split("*");
+let count = 0;
+const statementWords = statement.map((part, i) => part.split(" ").map((w) => ({ w, i: w ? count++ : count, lit: i % 2 === 1 })));
 
 export default function Landing() {
   return (
@@ -97,26 +107,42 @@ export default function Landing() {
           </div>
         </section>
 
-        <p className="statement">
-          A form leaves out everyone who finds <em>reading or typing</em> hard. Often, they are the people you most need to <em>hear from</em>.
-        </p>
+        <section className="gap">
+          <p className="statement" data-progress="start 0.92, end 0.5" style={{ "--n": count } as React.CSSProperties}>
+            {statementWords.map((part, k) => {
+              const words = part.map(({ w, i }, j) => <Fragment key={j}>{j > 0 && " "}{w && <span style={{ "--i": i } as React.CSSProperties}>{w}</span>}</Fragment>);
+              return k % 2 ? <em key={k}>{words}</em> : <Fragment key={k}>{words}</Fragment>;
+            })}
+          </p>
+        </section>
 
         <section className="how" id="how">
-          <h2>How it works</h2>
-          <div className="sides">
-            {([["If you’re answering", answering], ["If you’re asking", asking]] as const).map(([who, steps]) => (
-              <div key={who}>
-                <h3>{who}</h3>
-                <ol>{steps.map(([what, more]) => <li key={what}><b>{what}</b><p>{more}</p></li>)}</ol>
-              </div>
-            ))}
+          <div className="track" data-steps={answering.length} data-step="0">
+            <div className="pin">
+              <h2><Words>How it works</Words></h2>
+              <h3>If you’re answering</h3>
+              <ol>{answering.map(([what, more]) => <li key={what}><b>{what}</b><p>{more}</p></li>)}</ol>
+              <Art name="mic" drift={0} />
+            </div>
           </div>
+          <h3 className="asking" data-rise>If you’re asking</h3>
+          <ol className="deck">{asking.map(([what, more], i) => (
+            <li key={what} style={{ "--i": i } as React.CSSProperties}><b>{what}</b><p>{more}</p></li>
+          ))}</ol>
+        </section>
+
+        <section className="ribbon" data-progress="start end, end start" aria-label="Languages">
+          {[languages.slice(0, 6), languages.slice(6)].map((row, r) => (
+            <div key={r}>{[0, 1, 2, 3].map((copy) => (
+              <ul key={copy} aria-hidden={copy > 0}>{row.map((l) => <li key={l.code} lang={l.code}>{l.native}</li>)}</ul>
+            ))}</div>
+          ))}
         </section>
 
         <section className="bento">
           <article className="panel talk">
-            <h2>One gentle “why” gets the real answer</h2>
-            <ol>
+            <h2><Words>One gentle “why” gets the real answer</Words></h2>
+            <ol data-rise="each">
               <li className="asks"><p lang="hi">जब आपका बच्चा स्कूल नहीं जाता, तो अक्सर क्या वजह होती है?</p><p>When your child misses school, what is usually the reason?</p></li>
               <li><p lang="hi">बस की दिक्कत है।</p><p>There’s a problem with the bus.</p></li>
               <li className="asks"><p lang="hi">बस में क्या दिक्कत होती है?</p><p>What goes wrong with the bus?</p></li>
@@ -124,12 +150,11 @@ export default function Landing() {
             </ol>
             <p className="fine">An example conversation.</p>
           </article>
-          <article className="panel langsPanel">
-            <p className="eleven">{languages.length}</p>
-            <h2>languages, each with its own voice</h2>
-            <p className="names">{languages.map((l) => <span key={l.code} lang={l.code}>{l.native}</span>)}</p>
+          <article className="panel langsPanel" data-rise>
+            <div><p className="eleven">{languages.length}</p><h2>languages, each with its own voice</h2></div>
+            <Art name="letters" drift={16} />
           </article>
-          <article className="panel">
+          <article className="panel charge" data-rise>
             <h2>People stay in charge of their voice</h2>
             <p>The recording notice is read aloud before anything starts, and anyone can delete their answers at the end.</p>
           </article>
@@ -137,14 +162,14 @@ export default function Landing() {
 
         <section className="sample">
           <div>
-            <h2>Hours of talking, down to a few clear reasons</h2>
-            <p className="intro">Bolkar sorts the answers and counts them. Open any reason to read and hear the people behind it.</p>
+            <h2><Words>Hours of talking, down to a few clear reasons</Words></h2>
+            <p className="intro" data-rise>Bolkar sorts the answers and counts them. Open any reason to read and hear the people behind it.</p>
             <Link href="/results" className="btn quiet">See the live results</Link>
           </div>
-          <div className="report">
+          <div className="report" data-rise>
             <p className="fine">Example result</p>
-            <p className="finding">Most children miss school because the bus is not reliable.</p>
-            <ul>
+            <p className="finding">The bus is the most common reason children miss school.</p>
+            <ul data-grow>
               {[["The bus doesn’t come", 9], ["Illness at home", 6], ["Fees and supplies", 4]].map(([name, n]) => (
                 <li key={name}><span>{name}</span><span>{n} of 19</span><i style={{ width: `${(Number(n) / 19) * 100}%` }} /></li>
               ))}
@@ -157,28 +182,30 @@ export default function Landing() {
         </section>
 
         <section className="uses">
-          <h2>For anyone who needs an honest answer</h2>
-          <p className="intro">Our demo asks parents about school. The same idea works wherever a form gets in the way.</p>
-          <ul>{uses.map(([who, q]) => <li key={who}><span>{who}</span><p>{q}</p></li>)}</ul>
+          <h2><Words>For anyone who needs an honest answer</Words></h2>
+          <p className="intro" data-rise>Our demo asks parents about school. The same idea works wherever a form gets in the way.</p>
+          <ul>{uses.map(([who, q]) => <li key={who} data-rise><span>{who}</span><p>{q}</p></li>)}</ul>
         </section>
 
         <section className="built">
-          <h2>Built on Sarvam, from the first word to the last</h2>
-          <dl>{parts.map(([name, job]) => <div key={name}><dt>{name}</dt><dd>{job}</dd></div>)}</dl>
+          <h2><Words>Built on Sarvam, from the first word to the last</Words></h2>
+          <dl data-progress="start 0.75, end 0.6">{parts.map(([name, job]) => <div key={name} data-rise><dt>{name}</dt><dd>{job}</dd></div>)}</dl>
         </section>
 
         <section className="faq" id="questions">
-          <h2>Common questions</h2>
+          <h2><Words>Common questions</Words></h2>
           <div>{faq.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
         </section>
 
-        <section className="end">
-          <h2>Say it out loud</h2>
+        <section className="end" data-progress="start end, start 0.4">
+          <Art name="logo" drift={0} />
+          <h2><Words>Say it out loud</Words></h2>
           <p>Three questions, answered by voice.</p>
           <Link href="/survey" className="btn large">Start the survey</Link>
         </section>
       </main>
 
+      <ScrollMotion />
       <footer className="foot">
         <div className="footTop">
           <div>
