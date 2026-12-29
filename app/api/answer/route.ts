@@ -7,7 +7,8 @@ import { findQuestion, survey } from "@/lib/survey";
 import type { Answer } from "@/lib/types";
 
 const MAX_BYTES = 1_500_000; // 28 seconds of speech is far smaller. D1 rows stop at 2 MB.
-const FOLLOWUP_AT = 0.5;
+// Prism scores full answers 0.27 or less, and short ones like "a bus problem" 0.35 or more.
+const FOLLOWUP_AT = 0.32;
 const PLAIN_FOLLOWUP = "Can you tell me a little more about that?";
 
 // Written straight in the person's language, from their own words. Translating an English
