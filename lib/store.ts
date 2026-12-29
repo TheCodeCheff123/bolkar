@@ -1,150 +1,85 @@
 import "server-only";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { createHash } from "node:crypto";
-import { Pool } from "pg";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Answer } from "./types";
 
-type Store = {
-  getCache<T>(key: string): Promise<T | null>;
-  setCache(key: string, value: unknown): Promise<void>;
-  saveAnswer(a: Answer, audio: Buffer): Promise<void>;
-  setFollowup(id: string, followup: string): Promise<void>;
-  listAnswers(): Promise<Answer[]>;
-  getAudio(id: string): Promise<{ audio: Buffer; mime: string } | null>;
-  deleteResponse(responseId: string): Promise<void>;
+// Everything lives in one Cloudflare D1 database, recordings included.
+// D1 allows 2 MB per row. A 28 second answer is a few hundred KB.
+
+type Row = Record<string, unknown>;
+type Statement = {
+  bind(...values: unknown[]): Statement;
+  first<T = Row>(): Promise<T | null>;
+  all<T = Row>(): Promise<{ results: T[] }>;
+  run(): Promise<unknown>;
 };
+type Database = { prepare(sql: string): Statement; batch(list: Statement[]): Promise<unknown> };
 
-/** True for rows that a new answer replaces. A new main answer also clears its old follow-up. */
-const replaces = (a: Answer, old: Answer) =>
-  old.responseId === a.responseId && old.questionId === a.questionId && (a.kind === "main" || old.kind === "followup");
-
-// ---------- Files on your own computer ----------
-
-function fileStore(): Store {
-  const dir = path.join(process.cwd(), ".data");
-  const db = path.join(dir, "answers.json");
-  const audioPath = (id: string) => path.join(dir, "audio", id);
-  const cachePath = (key: string) => path.join(dir, "cache", createHash("sha256").update(key).digest("hex") + ".json");
-  const read = async (): Promise<Answer[]> => {
-    try {
-      return JSON.parse(await readFile(db, "utf8"));
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
-      throw e;
-    }
-  };
-  // One write at a time, so two answers arriving together are both kept.
-  let queue: Promise<unknown> = Promise.resolve();
-  const change = (fn: (rows: Answer[]) => Answer[]) => {
-    const run = queue.then(async () => {
-      await mkdir(path.join(dir, "audio"), { recursive: true });
-      const before = await read();
-      const after = fn(before);
-      await writeFile(db, JSON.stringify(after, null, 2));
-      const kept = new Set(after.map((r) => r.id));
-      await Promise.all(before.filter((r) => !kept.has(r.id)).map((r) => rm(audioPath(r.id), { force: true })));
-    });
-    queue = run.catch(() => {});
-    return run;
-  };
-  return {
-    async getCache(key) {
-      try {
-        return JSON.parse(await readFile(cachePath(key), "utf8"));
-      } catch {
-        return null;
-      }
-    },
-    async setCache(key, value) {
-      await mkdir(path.join(dir, "cache"), { recursive: true });
-      await writeFile(cachePath(key), JSON.stringify(value));
-    },
-    async saveAnswer(a, audio) {
-      await mkdir(path.join(dir, "audio"), { recursive: true });
-      await writeFile(audioPath(a.id), audio);
-      await change((rows) => [...rows.filter((r) => !replaces(a, r)), a]);
-    },
-    setFollowup: (id, followup) => change((rows) => rows.map((r) => (r.id === id ? { ...r, followup } : r))),
-    listAnswers: read,
-    async getAudio(id) {
-      const row = (await read()).find((r) => r.id === id);
-      return row ? { audio: await readFile(audioPath(id)), mime: row.mime } : null;
-    },
-    deleteResponse: (responseId) => change((rows) => rows.filter((r) => r.responseId !== responseId)),
-  };
+async function sql(text: string, ...values: unknown[]) {
+  return (await database()).prepare(text).bind(...values);
+}
+async function database() {
+  const { env } = await getCloudflareContext({ async: true });
+  const db = (env as { DB?: Database }).DB;
+  if (!db) throw new Error("The D1 database is not connected. Check d1_databases in wrangler.jsonc.");
+  return db;
 }
 
-// ---------- Postgres when deployed ----------
+export const store = {
+  async getCache<T>(key: string): Promise<T | null> {
+    const row = await (await sql("select value from cache where key = ?", key)).first<{ value: string }>();
+    return row ? (JSON.parse(row.value) as T) : null;
+  },
 
-function pgStore(url: string): Store {
-  const pool = new Pool({ connectionString: url, max: 3 });
-  pool.on("error", (e) => console.error("Database connection dropped:", e.message));
-  // Make the tables on first use. If that fails, the next request tries again.
-  let made: Promise<unknown> | null = null;
-  const ready = () =>
-    (made ??= pool.query(`
-    create table if not exists bolkar_cache (key text primary key, value jsonb not null);
-    create table if not exists bolkar_answers (
-      id text primary key,
-      response_id text not null,
-      question_id text not null,
-      kind text not null,
-      data jsonb not null,
-      audio bytea not null,
-      created_at timestamptz not null default now(),
-      unique (response_id, question_id, kind)
-    );
-  `).catch((e) => {
-      made = null;
-      throw e;
-    }));
-  const q = async (text: string, values: unknown[] = []) => {
-    await ready();
-    return pool.query(text, values);
-  };
-  return {
-    async getCache(key) {
-      return (await q("select value from bolkar_cache where key = $1", [key])).rows[0]?.value ?? null;
-    },
-    async setCache(key, value) {
-      await q("insert into bolkar_cache values ($1, $2) on conflict (key) do update set value = excluded.value", [key, JSON.stringify(value)]);
-    },
-    async saveAnswer(a, audio) {
-      await ready();
-      const c = await pool.connect();
-      try {
-        await c.query("begin");
-        await c.query(
-          "delete from bolkar_answers where response_id = $1 and question_id = $2 and ($3 = 'main' or kind = 'followup')",
-          [a.responseId, a.questionId, a.kind],
-        );
-        await c.query("insert into bolkar_answers (id, response_id, question_id, kind, data, audio) values ($1,$2,$3,$4,$5,$6)", [
-          a.id, a.responseId, a.questionId, a.kind, JSON.stringify(a), audio,
-        ]);
-        await c.query("commit");
-      } catch (e) {
-        await c.query("rollback");
-        throw e;
-      } finally {
-        c.release();
-      }
-    },
-    async setFollowup(id, followup) {
-      await q("update bolkar_answers set data = jsonb_set(data, '{followup}', to_jsonb($2::text)) where id = $1", [id, followup]);
-    },
-    async listAnswers() {
-      return (await q("select data from bolkar_answers order by created_at")).rows.map((r) => r.data);
-    },
-    async getAudio(id) {
-      const row = (await q("select audio, data->>'mime' as mime from bolkar_answers where id = $1", [id])).rows[0];
-      return row ? { audio: row.audio, mime: row.mime } : null;
-    },
-    async deleteResponse(responseId) {
-      await q("delete from bolkar_answers where response_id = $1", [responseId]);
-    },
-  };
-}
+  async setCache(key: string, value: unknown) {
+    await (await sql("insert or replace into cache (key, value) values (?, ?)", key, JSON.stringify(value))).run();
+  },
 
-const g = globalThis as unknown as { bolkarStore?: Store };
-export const store: Store = (g.bolkarStore ??= process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : fileStore());
+  /** Saves an answer, replacing an earlier try. A new main answer also clears its old follow-up. */
+  async saveAnswer(a: Answer, audio: ArrayBuffer) {
+    const db = await database();
+    await db.batch([
+      db
+        .prepare("delete from answers where response_id = ?1 and question_id = ?2 and (?3 = 'main' or kind = 'followup')")
+        .bind(a.responseId, a.questionId, a.kind),
+      db
+        .prepare("insert into answers (id, response_id, question_id, kind, data, audio) values (?, ?, ?, ?, ?, ?)")
+        .bind(a.id, a.responseId, a.questionId, a.kind, JSON.stringify(a), audio),
+    ]);
+  },
+
+  async setFollowup(id: string, followup: string) {
+    await (await sql("update answers set data = json_set(data, '$.followup', ?) where id = ?", followup, id)).run();
+  },
+
+  async countAnswers() {
+    const row = await (await sql("select count(*) as n from answers")).first<{ n: number }>();
+    return row?.n ?? 0;
+  },
+
+  /** The follow-up question this person was asked, if there was one. */
+  async getFollowup(responseId: string, questionId: string) {
+    const row = await (
+      await sql(
+        "select json_extract(data, '$.followup') as followup from answers where response_id = ? and question_id = ? and kind = 'main'",
+        responseId, questionId,
+      )
+    ).first<{ followup: string | null }>();
+    return row?.followup ?? null;
+  },
+
+  async listAnswers(): Promise<Answer[]> {
+    const { results } = await (await sql("select data from answers order by created_at, rowid")).all<{ data: string }>();
+    return results.map((r) => JSON.parse(r.data));
+  },
+
+  async getAudio(id: string): Promise<{ audio: Uint8Array<ArrayBuffer>; mime: string } | null> {
+    const row = await (
+      await sql("select audio, json_extract(data, '$.mime') as mime from answers where id = ?", id)
+    ).first<{ audio: ArrayLike<number>; mime: string }>();
+    return row ? { audio: new Uint8Array(row.audio), mime: row.mime } : null;
+  },
+
+  async deleteResponse(responseId: string) {
+    await (await sql("delete from answers where response_id = ?", responseId)).run();
+  },
+};

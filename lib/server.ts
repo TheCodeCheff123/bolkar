@@ -5,7 +5,7 @@ const hits = new Map<string, number[]>();
 
 /** A light brake on abuse. It counts per server, so it is not a hard limit. */
 export function tooMany(req: Request, bucket: string, max: number, windowMs = 10 * 60_000) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+  const ip = req.headers.get("cf-connecting-ip") || "local";
   const key = `${bucket}:${ip}`;
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);

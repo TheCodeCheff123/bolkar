@@ -6,9 +6,7 @@ import { store } from "@/lib/store";
 import { findQuestion, survey } from "@/lib/survey";
 import type { Answer } from "@/lib/types";
 
-export const maxDuration = 60;
-
-const MAX_BYTES = 3_000_000; // 28 seconds of speech is far smaller than this
+const MAX_BYTES = 1_500_000; // 28 seconds of speech is far smaller. D1 rows stop at 2 MB.
 const FOLLOWUP_AT = 0.5;
 
 async function makeFollowup(question: string, answer: string, lang: Language) {
@@ -44,17 +42,16 @@ export async function POST(req: Request) {
     return Response.json({ error: "bad_request" }, { status: 400 });
 
   try {
-    const all = await store.listAnswers();
-    if (all.length >= Number(process.env.MAX_ANSWERS || 500)) return Response.json({ error: "full" }, { status: 403 });
+    if ((await store.countAnswers()) >= Number(process.env.MAX_ANSWERS || 500)) return Response.json({ error: "full" }, { status: 403 });
 
     let asked: string = question.text;
     if (kind === "followup") {
-      const main = all.find((a) => a.responseId === responseId && a.questionId === question.id && a.kind === "main");
-      if (!main?.followup) return Response.json({ error: "bad_request" }, { status: 400 });
-      asked = main.followup;
+      const followup = await store.getFollowup(responseId, question.id);
+      if (!followup) return Response.json({ error: "bad_request" }, { status: 400 });
+      asked = followup;
     }
 
-    const bytes = Buffer.from(await audio.arrayBuffer());
+    const bytes = await audio.arrayBuffer();
     const clip = new Blob([bytes], { type: mime });
     const [original, translated] = await Promise.all([
       listen(clip, lang.code, "transcribe"),

@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bolkar",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "bolkar" }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "bolkar", "database_id": "c510de20-ee64-4d86-b250-9153fcf39ea5", "migrations_dir": "migrations" }
+  ],
+  "observability": { "enabled": true }
+}

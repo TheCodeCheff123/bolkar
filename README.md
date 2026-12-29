@@ -24,30 +24,46 @@ The model only sorts answers. The counts on the results page are done in code.
 
 ## Run it
 
-You need Node 20.9 or newer and a key from [Indus](https://indus.sarvam.ai).
+You need Node 22 or newer and a key from [Indus](https://indus.sarvam.ai).
 
 ```bash
 npm install
 cp .env.example .env.local   # then add your SARVAM_API_KEY
+npm run db:local             # makes the database on your computer, once
 npm run dev
 ```
 
-Open http://localhost:3000 for the landing page, `/survey` for the survey and `/results` for the results. Answers are saved in `.data/`.
+Open http://localhost:3000 for the landing page, `/survey` for the survey and `/results` for the results.
 
 To ask something else, edit [`lib/survey.ts`](lib/survey.ts).
 
-## Deploy it
+## Deploy it to Cloudflare
 
-Set `SARVAM_API_KEY` and `DATABASE_URL` (any Postgres) on your host. The tables are created on first use. The microphone only works over `https` or on `localhost`.
+Bolkar runs on Cloudflare Workers, with one D1 database for answers, recordings and saved translations.
+
+```bash
+npx wrangler login
+npx wrangler d1 create bolkar          # copy the database_id into d1_databases in wrangler.jsonc
+npm run db:live                        # makes the tables
+npm run deploy
+npx wrangler secret put SARVAM_API_KEY # paste the key when asked
+```
+
+When the tables need to change, add a new file in `migrations/` and run `npm run db:live` again.
 
 ## Test it without a key
 
-`npm run mock` starts a stand-in for Sarvam with fake replies.
+`npm run mock` starts a stand-in for Sarvam with fake replies. Leave it running and use a second terminal for the rest.
 
 ```bash
-npm run mock
 SARVAM_BASE_URL=http://localhost:4010 SARVAM_API_KEY=test npm run dev
 node scripts/check.mjs http://localhost:3000
+```
+
+The fake translations are saved in your local database. Clear them before using a real key:
+
+```bash
+npx wrangler d1 execute bolkar --local --command "delete from cache"
 ```
 
 ## Privacy

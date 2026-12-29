@@ -7,7 +7,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const found = await store.getAudio(id);
     if (!found) return new Response("Not found", { status: 404 });
-    return new Response(new Uint8Array(found.audio), {
+    return new Response(found.audio, {
       // Not cached, so a deleted recording is really gone.
       headers: { "content-type": found.mime, "cache-control": "no-store", "x-content-type-options": "nosniff" },
     });

@@ -1,8 +1,6 @@
 import "server-only";
 import type { Language } from "./languages";
 
-const BASE = process.env.SARVAM_BASE_URL || "https://api.sarvam.ai";
-
 export class SarvamError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -12,9 +10,10 @@ export class SarvamError extends Error {
 async function call<T>(path: string, body: FormData | object, timeout = 30_000): Promise<T> {
   const key = process.env.SARVAM_API_KEY;
   if (!key) throw new SarvamError(503, "SARVAM_API_KEY is not set");
+  const base = process.env.SARVAM_BASE_URL || "https://api.sarvam.ai"; // only changed for tests
   const isForm = body instanceof FormData;
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(BASE + path, {
+    const res = await fetch(base + path, {
       method: "POST",
       headers: { "api-subscription-key": key, ...(isForm ? {} : { "content-type": "application/json" }) },
       body: isForm ? body : JSON.stringify(body),

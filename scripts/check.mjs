@@ -22,7 +22,7 @@ assert.equal((await get("/api/speak?q=anything&lang=hi-IN"))[0], 400);
 assert.equal((await get("/api/speak?q=q1&lang=xx"))[0], 400);
 assert.equal((await answer({ responseId: "../../etc" }))[0], 400);
 assert.equal((await answer({ audio: new Blob(["<script>"], { type: "text/html" }) }))[0], 400);
-assert.equal((await answer({ audio: new Blob([Buffer.alloc(3_100_000)], { type: "audio/webm" }) }))[0], 413);
+assert.equal((await answer({ audio: new Blob([Buffer.alloc(1_600_000)], { type: "audio/webm" }) }))[0], 413);
 assert.equal((await answer({ kind: "followup" }))[0], 400, "a follow-up needs a main answer first");
 
 const ids = [];
