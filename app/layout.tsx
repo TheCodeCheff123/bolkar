@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "Bolkar: a survey you answer by talking",
   description: "Hear each question in your language and answer out loud. No typing, no reading needed.",
 };
-export const viewport: Viewport = { themeColor: "#edf2ff" };
+export const viewport: Viewport = { themeColor: "#02040f" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

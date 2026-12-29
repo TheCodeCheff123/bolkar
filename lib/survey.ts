@@ -1,7 +1,7 @@
 // The one survey this app runs. Change the text here to ask something else.
 export const survey = {
   title: "Why do children miss school?",
-  intro: "Three questions about your child and school. Listen, then answer by talking.",
+  intro: "Pick your language, listen to three questions, and answer by talking.",
   topic: "why children miss school days, asked to parents",
   questions: [
     { id: "q1", text: "When your child misses school, what is usually the reason?" },

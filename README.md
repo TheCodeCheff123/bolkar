@@ -1,5 +1,7 @@
 # Bolkar
 
+**Live:** https://usebolkar.pages.dev
+
 **A survey you answer by talking.** *Bolkar* (बोलकर) means "by speaking" in Hindi.
 
 Forms fail people who find reading or typing hard. Bolkar asks each question out loud in the person's language, listens to the answer, and asks one gentle follow-up when the answer is vague. The people running the survey get the main reasons in English, each backed by real recordings.
@@ -48,6 +50,8 @@ npm run db:live                        # makes the tables
 npm run deploy
 npx wrangler secret put SARVAM_API_KEY # paste the key when asked
 ```
+
+The app itself is the `bolkar` Worker. The small project in `pages/` only gives it the `usebolkar.pages.dev` address, so it does not need deploying again unless you change that folder (`cd pages && npx wrangler pages deploy --branch main`).
 
 When the tables need to change, add a new file in `migrations/` and run `npm run db:live` again.
 

@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { languages, type Language } from "@/lib/languages";
 import { strings as english, type Strings } from "@/lib/strings";
 import { survey } from "@/lib/survey";
+import { voice } from "@/lib/voice";
+import { Brand } from "./Brand";
 import { MAX_SECONDS, useRecorder } from "./useRecorder";
+import { VoiceOrb } from "./VoiceOrb";
 
 type Spoken = { text: string; audio: string };
 type Step = "language" | "consent" | "question" | "done" | "deleted";
@@ -102,6 +105,13 @@ export function Survey() {
     await load("consent", l.code);
   }
 
+  function restart() {
+    hush();
+    setPrompt(null);
+    setProblem(null);
+    setStep("language");
+  }
+
   async function agree() {
     hush();
     setProblem(null);
@@ -166,89 +176,95 @@ export function Survey() {
     : problem === "full" ? "This survey has all the answers it can take. Thank you."
     : problem ? t[problem] : null;
 
-  const onLanguage = step === "language";
+  const long = (text: string) => (text.length > 75 ? "ask long" : "ask");
   return (
-    <main className="wall" data-step={step} data-recording={recorder.recording}>
-      <audio ref={player} hidden />
-      <div className="paint" aria-hidden />
+    <main className="survey" data-step={step} data-recording={recorder.recording}>
+      <audio
+        ref={player} hidden
+        onPlaying={() => { voice.speaking = !player.current!.src.startsWith("data:audio/wav"); }}
+        onPause={() => { voice.speaking = false; }}
+        onEnded={() => { voice.speaking = false; }}
+      />
+      <VoiceOrb />
 
-      <header className="top">
-        <Link className="brand" href="/">Bolkar</Link>
+      <header className="bar">
+        <Brand />
+        {step === "language" && <Link href="/results" className="btn quiet">See results</Link>}
+        {step === "consent" && <button className="btn quiet" onClick={restart} lang={lang?.code}>{lang?.native}</button>}
         {step === "question" && (
           <span className="dots" role="img" aria-label={`Question ${index + 1} of ${survey.questions.length}`}>
             {survey.questions.map((q, i) => <i key={q.id} data-on={i <= index} />)}
           </span>
         )}
-        {onLanguage && <Link href="/results">See results</Link>}
       </header>
 
-      {onLanguage && (
-        <>
-          <section className="upper">
-            <h1>{survey.title}</h1>
-            <p className="lede">{survey.intro}</p>
-          </section>
-          <section className="lower">
-            <ul className="langs">
-              {languages.map((l) => (
-                <li key={l.code}>
-                  <button lang={l.code} aria-label={`${l.native}, ${l.name}`} onClick={() => choose(l)}>{l.native}</button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
+      {step === "language" && (
+        <section className="pick">
+          <h1>{survey.title}</h1>
+          <p>{survey.intro}</p>
+          <ul>
+            {languages.map((l) => (
+              <li key={l.code}>
+                <button aria-label={`${l.native}, ${l.name}`} onClick={() => choose(l)}>
+                  <b lang={l.code}>{l.native}</b>
+                  {l.native !== l.name && <small>{l.name}</small>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {step === "consent" && (
-        <>
-          <section className="upper">
-            <p className="ask small">{t === english && lang?.code !== "en-IN" ? prompt?.text ?? t.consent : t.consent}</p>
-            {prompt && <button className="text" onClick={() => play(prompt.audio)}><Speaker />{t.hearAgain}</button>}
-          </section>
-          <section className="lower center">
-            <button className="big" onClick={agree} disabled={busy && !prompt}>{t.agree}</button>
-            {problemText && <p className="problem" role="alert">{problemText}</p>}
-          </section>
-        </>
+        <section className="consent">
+          <p>{t === english && lang?.code !== "en-IN" ? prompt?.text ?? t.consent : t.consent}</p>
+          <div className="actions">
+            <button className="btn large" onClick={agree} disabled={busy && !prompt}>{t.agree}</button>
+            {prompt && <button className="btn quiet" onClick={() => play(prompt.audio)}><Speaker />{t.hearAgain}</button>}
+          </div>
+          {problemText && <p className="problem" role="alert">{problemText}</p>}
+        </section>
       )}
 
       {step === "question" && (
         <>
-          <section className="upper" aria-live="polite">
+          <section className="above" aria-live="polite">
             {asking ? (
               <>
-                <h1 className="ask">{asking.text}</h1>
-                {!recorder.recording && <button className="text" onClick={() => play(asking.audio)}><Speaker />{t.hearAgain}</button>}
+                <h1 className={long(asking.text)}>{asking.text}</h1>
+                {!recorder.recording && <button className="btn quiet" onClick={() => play(asking.audio)}><Speaker />{t.hearAgain}</button>}
               </>
-            ) : busy ? <p className="ask waiting" aria-label="Loading">…</p>
-              : <button className="text" onClick={() => load(question.id, lang!.code)}>{t.wentWrong}</button>}
+            ) : !busy && <button className="btn quiet" onClick={() => load(question.id, lang!.code)}>{t.wentWrong}</button>}
           </section>
-          <section className="lower center" aria-live="polite">
+
+          {!heard && (
+            <button
+              className="mic" data-busy={busy} disabled={busy || !asking}
+              aria-label={recorder.recording ? t.tapToStop : t.tapToAnswer}
+              onClick={recorder.recording ? recorder.stop : record}
+            >
+              {recorder.recording && (
+                <svg className="ring" viewBox="0 0 100 100" aria-hidden>
+                  <circle cx="50" cy="50" r="47" pathLength="1" style={{ animationDuration: `${MAX_SECONDS}s` }} />
+                </svg>
+              )}
+              {recorder.recording ? <Stop /> : <Mic />}
+            </button>
+          )}
+
+          <section className="below" aria-live="polite">
             {heard ? (
               <div className="heard">
-                <p className="label">{t.youSaid}</p>
+                <p>{t.youSaid}</p>
                 <blockquote>{heard}</blockquote>
-                <div className="row">
-                  <button className="big" onClick={next}>{last && !nextFollowup ? t.finish : t.next}</button>
-                  <button className="text light" onClick={record}>{t.sayAgain}</button>
+                <div className="actions">
+                  <button className="btn large" onClick={next}>{last && !nextFollowup ? t.finish : t.next}</button>
+                  <button className="btn quiet" onClick={record}>{t.sayAgain}</button>
                 </div>
               </div>
             ) : (
               <>
-                <button
-                  className="mic" data-busy={busy} disabled={busy || !asking}
-                  aria-label={recorder.recording ? t.tapToStop : t.tapToAnswer}
-                  onClick={recorder.recording ? recorder.stop : record}
-                >
-                  {recorder.recording && (
-                    <svg className="ring" viewBox="0 0 100 100" aria-hidden>
-                      <circle cx="50" cy="50" r="47" pathLength="1" style={{ animationDuration: `${MAX_SECONDS}s` }} />
-                    </svg>
-                  )}
-                  {recorder.recording ? <Stop /> : <Mic />}
-                </button>
-                <p className="hint">{recorder.recording ? t.tapToStop : busy && asking ? t.thinking : t.tapToAnswer}</p>
+                {asking && <p className="hint">{recorder.recording ? t.tapToStop : busy ? t.thinking : t.tapToAnswer}</p>}
                 {problemText && <p className="problem" role="alert">{problemText}</p>}
               </>
             )}
@@ -258,9 +274,10 @@ export function Survey() {
 
       {(step === "done" || step === "deleted") && (
         <>
-          <section className="upper"><h1 className="ask">{step === "done" ? t.thanks : t.deleted}</h1></section>
-          <section className="lower center">
-            {step === "done" && <button className="text light" onClick={removeMine} disabled={busy}>{t.deleteMine}</button>}
+          <section className="above"><h1 className="ask">{step === "done" ? t.thanks : t.deleted}</h1></section>
+          {step === "done" && <span className="mic still"><Tick /></span>}
+          <section className="below">
+            {step === "done" && <button className="btn quiet" onClick={removeMine} disabled={busy}>{t.deleteMine}</button>}
             {problemText && <p className="problem" role="alert">{problemText}</p>}
           </section>
         </>
@@ -269,6 +286,7 @@ export function Survey() {
   );
 }
 
+const Tick = () => <svg className="icon" viewBox="0 0 24 24" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const Mic = () => (
   <svg className="icon" viewBox="0 0 24 24" aria-hidden>
     <rect x="8.5" y="2" width="7" height="12.5" rx="3.5" fill="currentColor" />

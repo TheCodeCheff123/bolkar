@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { voice } from "@/lib/voice";
 
 // A sphere of dots that ripples like a voice, trailing strands of light.
+// It swells with your voice while you record, and pulses while a question is read out.
 // Drawn on a tall canvas: the orb sits near the top and the strands fall below it.
 const DOTS = 2400;
 const STRANDS = 58;
@@ -29,6 +31,7 @@ export function VoiceOrb() {
       return [Math.cos(i * golden) * r, y, Math.sin(i * golden) * r] as const;
     });
     let w = 0, h = 0, frame = 0, visible = true;
+    let loud = 0;
     let tiltX = 0, tiltY = 0, aimX = 0, aimY = 0;
 
     const size = () => {
@@ -42,7 +45,9 @@ export function VoiceOrb() {
 
     const draw = (ms: number) => {
       const t = ms / 1000;
-      const R = w * 0.205;
+      const target = voice.speaking ? 0.28 + 0.24 * Math.abs(Math.sin(t * 5.3) * Math.sin(t * 2.1)) : voice.level;
+      loud += (target - loud) * 0.18;
+      const R = w * 0.205 * (1 + loud * 0.09);
       const cx = w / 2;
       const cy = w * 0.31;
       tiltX += (aimX - tiltX) * 0.04;
@@ -53,7 +58,7 @@ export function VoiceOrb() {
       // A soft ring of light behind the rim
       const halo = ctx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R * 1.5);
       halo.addColorStop(0, "rgba(30, 80, 255, 0)");
-      halo.addColorStop(0.4, "rgba(45, 105, 255, 0.42)");
+      halo.addColorStop(0.4, `rgba(45, 105, 255, ${0.42 + loud * 0.4})`);
       halo.addColorStop(0.52, "rgba(60, 110, 255, 0.24)");
       halo.addColorStop(1, "rgba(60, 60, 255, 0)");
       ctx.fillStyle = halo;
@@ -77,7 +82,7 @@ export function VoiceOrb() {
         ctx.beginPath();
         for (let k = 0; k <= STEPS; k++) {
           const d = k / STEPS;
-          const sway = Math.sin(d * 5.2 - t * 0.9 + s * 0.55) * R * 0.2 * d + Math.sin(d * 13 - t * 1.7 + s * 1.9) * R * 0.05 * d;
+          const sway = Math.sin(d * 5.2 - t * 0.9 + s * 0.55) * R * (0.2 + loud * 0.2) * d + Math.sin(d * 13 - t * 1.7 + s * 1.9) * R * 0.05 * d;
           const pull = (cx - x0) * 0.55 * d * (1 - d * 0.5);
           const x = x0 + pull + sway - tiltY * R * 0.5 * d;
           const y = y0 + long * d * d * 0.35 + long * d * 0.65;
@@ -92,11 +97,11 @@ export function VoiceOrb() {
       const talk = 0.6 + 0.4 * Math.sin(t * 0.7) * Math.sin(t * 1.9);
       for (const [x, y, z] of dots) {
         const wave = Math.sin(x * 3.1 + t * 1.1) * Math.cos(y * 3.7 - t * 0.8) + 0.5 * Math.sin(z * 6.3 + y * 4 + t * 1.6);
-        const m = 1 + wave * 0.085 * talk;
+        const m = 1 + wave * (0.085 * talk + loud * 0.15);
         const x1 = x * cosY + z * sinY, z1 = z * cosY - x * sinY;
         const y2 = y * cosX - z1 * sinX, z2 = z1 * cosX + y * sinX;
         const edge = 1 - Math.abs(z2); // brighter at the rim, dark in the middle for the mic
-        const glow = Math.min(1, 0.16 + edge * edge * 0.95 + Math.max(0, wave) * 0.4 * edge);
+        const glow = Math.min(1, 0.16 + loud * 0.3 + edge * edge * 0.95 + Math.max(0, wave) * 0.4 * edge);
         const dot = 1 + edge * 1.25;
         const hue = Math.max(0, Math.min(HUES - 1, Math.round((0.1 + 0.38 * (y2 + 1) - wave * 0.15) * (HUES - 1))));
         const fade = Math.min(FADES - 1, Math.floor(glow * FADES));

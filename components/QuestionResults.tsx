@@ -42,7 +42,7 @@ export function QuestionResults({ id, text, answers, min }: { id: string; text: 
                   <summary>
                     <span className="themeName">{t.label}</span>
                     <span className="count">{found.length} of {mains.length}</span>
-                    <span className="bar"><i style={{ width: `${(found.length / mains.length) * 100}%` }} /></span>
+                    <span className="bar-track"><i style={{ width: `${(found.length / mains.length) * 100}%` }} /></span>
                   </summary>
                   <p className="themeText">{t.summary}</p>
                   <ul className="quotes">{found.map(quote)}</ul>
